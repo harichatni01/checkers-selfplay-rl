@@ -1,0 +1,20 @@
+{
+  "trained vs material": {
+    "games": 40,
+    "wins": 1,
+    "draws": 28,
+    "losses": 11,
+    "score_pct": 37.5,
+    "official_draws": 11,
+    "cutoff_draws": 17
+  },
+  "hybrid vs material": {
+    "games": 40,
+    "wins": 4,
+    "draws": 23,
+    "losses": 13,
+    "score_pct": 38.75,
+    "official_draws": 10,
+    "cutoff_draws": 13
+  }
+}

@@ -8,6 +8,17 @@ def material(board):
                for color, king, _ in pieces(board))
 
 
+def hybrid_value(board, neural):
+    own = opposing = 0
+    player = board.turn
+    for color, king, _ in pieces(board):
+        if color == player:
+            own += 1 + king
+        else:
+            opposing += 1 + king
+    return 0.75 * neural(board) + 0.25 * (own - opposing) / (own + opposing)
+
+
 def negamax(board, evaluate, depth=2, alpha=-inf, beta=inf):
     winner, _ = outcome(board)
     if winner is not None:

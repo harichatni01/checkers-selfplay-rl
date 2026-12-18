@@ -2,7 +2,9 @@ import argparse
 import csv
 import json
 import random
+import re
 from collections import Counter
+from functools import partial
 from pathlib import Path
 from time import perf_counter
 
@@ -11,13 +13,13 @@ from draughts import BLACK, WHITE
 
 from game import legal_moves, new_board, outcome, signed_result
 from model import load_model
-from search import material, negamax
+from search import hybrid_value, material, negamax
 
 
 GAME_FIELDS = ("matchup", "opening_id", "seed", "black", "white", "result", "turns", "depth", "termination")
 
 
-def generate_openings(count, seed):
+def generate_openings(count, seed, excluded=()):
     rng = random.Random(seed)
     openings = {}
     for _ in range(max(1000, count * 20)):
@@ -26,11 +28,33 @@ def generate_openings(count, seed):
             if outcome(board)[0] is not None:
                 break
             board.push(rng.choice(legal_moves(board)))
-        if outcome(board)[0] is None:
+        if outcome(board)[0] is None and board.fen not in excluded:
             openings.setdefault(board.fen, board)
             if len(openings) == count:
                 return list(openings.values())
     raise ValueError(f"Could not generate {count} distinct openings")
+
+
+def load_openings(path):
+    with path.open(newline="", encoding="utf-8") as file:
+        rows = list(csv.DictReader(file))
+    openings = []
+    for index, row in enumerate(rows, start=1):
+        board = new_board()
+        for notation in row["moves"].split():
+            squares = list(map(int, re.split("[-x]", notation)))
+            move = next((move for move in legal_moves(board) if move.steps_move == squares), None)
+            if move is None:
+                raise ValueError(f"Illegal move {notation} in saved opening {index}")
+            board.push(move)
+        if (row["opening_id"] != str(index) or len(board.move_stack) != 6
+                or board.fen != row["fen"] or outcome(board)[0] is not None):
+            raise ValueError(f"Invalid saved opening {index}")
+        openings.append(board)
+    seeds = {int(row["seed"]) for row in rows}
+    if len(seeds) != 1 or len({board.fen for board in openings}) != len(openings):
+        raise ValueError("Saved openings must be distinct and use one seed")
+    return openings, seeds.pop()
 
 
 def play_game(opening, agents, depth, rng):
@@ -60,16 +84,21 @@ def game_records(openings, matchups, depth, seed):
                            turns=turns, depth=depth, termination=termination)
 
 
-def summarize(records):
+def summarize(records, split_draws=False):
     counts = {}
     for row in records:
-        counts.setdefault(row["matchup"], Counter())[row["result"]] += 1
+        totals = counts.setdefault(row["matchup"], Counter())
+        totals[row["result"]] += 1
+        if split_draws and row["result"] == "draw":
+            totals[row["termination"]] += 1
     summary = {}
     for matchup, results in counts.items():
         wins, draws, losses = (results[key] for key in ("win", "draw", "loss"))
         games = wins + draws + losses
         summary[matchup] = dict(games=games, wins=wins, draws=draws, losses=losses,
                                 score_pct=100 * (wins + 0.5 * draws) / games)
+        if split_draws:
+            summary[matchup].update(official_draws=results["official_draw"], cutoff_draws=results["turn_cutoff"])
     return summary
 
 
@@ -87,6 +116,34 @@ def evaluate_run(run, depth, opening_pairs, seed):
                 ("untrained", untrained, "material", material),
                 ("trained", trained, "random", None)]
     openings = generate_openings(opening_pairs, seed)
+    write_evaluation(run, openings, matchups, depth, seed)
+    print(f"Evaluation time: {perf_counter() - started:.2f}s")
+
+
+def evaluate_hybrid(run, out, depth, opening_pairs, seed):
+    if depth != 2 or opening_pairs < 1:
+        raise ValueError("The hybrid comparison requires depth 2 and a positive opening count")
+    trained_path = run / "final.pt"
+    if torch.load(trained_path, map_location="cpu", weights_only=True)["seed"] == seed:
+        raise ValueError("evaluation seed must differ from the training seed")
+    original, original_seed = load_openings(run / "openings.csv")
+    if seed == original_seed:
+        if opening_pairs != len(original):
+            raise ValueError(f"The original set contains {len(original)} opening pairs")
+        openings = original
+    else:
+        openings = generate_openings(opening_pairs, seed, excluded={board.fen for board in original})
+    torch.set_num_threads(1)
+    trained = load_model(trained_path).evaluate
+    matchups = [("trained", trained, "material", material),
+                ("hybrid", partial(hybrid_value, neural=trained), "material", material)]
+    out.mkdir(parents=True, exist_ok=False)
+    started = perf_counter()
+    write_evaluation(out, openings, matchups, depth, seed, split_draws=True)
+    print(f"Evaluation time: {perf_counter() - started:.2f}s")
+
+
+def write_evaluation(run, openings, matchups, depth, seed, split_draws=False):
     with (run / "openings.csv").open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
         writer.writerow(("opening_id", "seed", "moves", "fen"))
@@ -100,13 +157,15 @@ def evaluate_run(run, depth, opening_pairs, seed):
         writer.writeheader()
         for index, row in enumerate(game_records(openings, matchups, depth, seed), start=1):
             writer.writerow(row)
-            if index % (2 * opening_pairs) == 0:
+            if split_draws and index % 10 == 0:
+                file.flush()
+                print(f"Recorded {index} games", flush=True)
+            if index % (2 * len(openings)) == 0:
                 print(f"Finished {row['matchup']} ({index} games total)", flush=True)
     with games_path.open(newline="", encoding="utf-8") as file:
-        summary = summarize(csv.DictReader(file))
+        summary = summarize(csv.DictReader(file), split_draws=split_draws)
     (run / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
-    print(f"Evaluation time: {perf_counter() - started:.2f}s")
 
 
 if __name__ == "__main__":
@@ -115,8 +174,12 @@ if __name__ == "__main__":
     parser.add_argument("--depth", type=int, default=2)
     parser.add_argument("--opening-pairs", type=int, default=20)
     parser.add_argument("--seed", type=int, default=101)
+    parser.add_argument("--hybrid-out", type=Path, help="Compare the trained and hybrid evaluators in a new directory.")
     args = parser.parse_args()
     try:
-        evaluate_run(args.run, args.depth, args.opening_pairs, args.seed)
-    except (ValueError, FileNotFoundError) as error:
+        if args.hybrid_out is None:
+            evaluate_run(args.run, args.depth, args.opening_pairs, args.seed)
+        else:
+            evaluate_hybrid(args.run, args.hybrid_out, args.depth, args.opening_pairs, args.seed)
+    except (ValueError, FileNotFoundError, FileExistsError) as error:
         parser.error(str(error))

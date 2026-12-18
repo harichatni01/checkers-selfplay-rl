@@ -1,5 +1,7 @@
+import pytest
+
 from game import new_board, outcome, signed_result, successors
-from search import material, negamax
+from search import hybrid_value, material, negamax
 
 
 def exhaustive(board, depth):
@@ -29,3 +31,18 @@ def test_depth_two_matches_exhaustive_and_preserves_board():
     score, _ = negamax(board, material)
     assert score == exhaustive(board, 2)
     assert (board.fen, board.turn, board.fens, board.move_stack) == before
+
+
+def test_hybrid_normalizes_weighted_material_for_the_mover():
+    def neural(_):
+        return 0.4
+
+    assert hybrid_value(new_board("B:W14:BK9"), neural) == pytest.approx(0.3 + 0.25 / 3)
+    assert hybrid_value(new_board("W:W14:BK9"), neural) == pytest.approx(0.3 - 0.25 / 3)
+
+
+def test_terminal_score_bypasses_hybrid():
+    def evaluate(board):
+        pytest.fail(f"Evaluated terminal position {board.fen}")
+
+    assert negamax(new_board("W:W:B18"), evaluate, depth=0) == (-100, None)
