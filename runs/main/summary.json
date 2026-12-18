@@ -1,0 +1,23 @@
+{
+  "trained vs material": {
+    "games": 40,
+    "wins": 1,
+    "draws": 19,
+    "losses": 20,
+    "score_pct": 26.25
+  },
+  "untrained vs material": {
+    "games": 40,
+    "wins": 0,
+    "draws": 3,
+    "losses": 37,
+    "score_pct": 3.75
+  },
+  "trained vs random": {
+    "games": 40,
+    "wins": 35,
+    "draws": 2,
+    "losses": 3,
+    "score_pct": 90.0
+  }
+}
