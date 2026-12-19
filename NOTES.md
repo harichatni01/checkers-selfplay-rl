@@ -25,3 +25,11 @@ First ten cumulative profile entries, including PyTorch import activity.
 ```
 
 `python -m pytest -q` passed 21 tests.
+
+## Task 2 — Paired, randomized evaluation
+
+The new evaluation path needs more than about 60 added lines because Windows spawning requires module-level worker setup, and opening validation, paired bootstrap, and report writing each serve a separate purpose. A flat `match_eval.py` keeps the existing evaluation entry points and v1 summary format intact.
+
+`python -m pytest -q` passed 25 tests, including Windows spawn agreement and 30 root tie positions. `python evaluate.py --candidate runs/main/final.pt --opponent material --depth 2 --opening-pairs 20 --seed 101 --randomize --workers 4 --out runs/v2/eval_check` replayed the original openings at 28.75% (95% paired interval 17.50%?40.00%) versus the saved deterministic 26.25%. It took 678.21 seconds, 16.96 seconds per game.
+
+Reran the command with `--opening-pairs 2 --openings runs/main/openings.csv` and worker counts 1 and 4 in `runs/v2/pace_1` and `runs/v2/pace_4`. The game CSVs matched exactly. On that four-game sample, serial took 56.54 seconds per game versus 13.38 with four workers (4.23? faster). The full compatibility run used the same 20 opening records as v1.

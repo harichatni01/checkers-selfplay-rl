@@ -1,6 +1,8 @@
+import random
+
 import pytest
 
-from game import new_board, outcome, signed_result, successors
+from game import legal_moves, new_board, outcome, signed_result, successors
 from search import hybrid_value, material, negamax
 
 
@@ -46,3 +48,28 @@ def test_terminal_score_bypasses_hybrid():
         pytest.fail(f"Evaluated terminal position {board.fen}")
 
     assert negamax(new_board("W:W:B18"), evaluate, depth=0) == (-100, None)
+
+
+def test_root_ties_match_exhaustive_windows_on_thirty_positions():
+    class RecordChoices:
+        def choice(self, moves):
+            self.paths = [tuple(move.steps_move) for move in moves]
+            return moves[-1]
+
+    rng = random.Random(71)
+    board = new_board()
+    for index in range(30):
+        if outcome(board)[0] is not None:
+            board = new_board()
+        board.push(rng.choice(legal_moves(board)))
+        if outcome(board)[0] is not None:
+            board = new_board()
+            board.push(rng.choice(legal_moves(board)))
+        evaluate = material if index % 2 else lambda b: material(b) * 0.9e-6
+        scores = [(-negamax(child, evaluate, 1)[0], tuple(move.steps_move)) for move, child in successors(board)]
+        best = max(score for score, _ in scores)
+        choices = RecordChoices()
+        actual, move = negamax(board, evaluate, rng=choices)
+        assert actual == best
+        assert choices.paths == [path for score, path in scores if score >= best - 1e-6]
+        assert tuple(move.steps_move) == choices.paths[-1]

@@ -57,7 +57,7 @@ def load_openings(path):
     return openings, seeds.pop()
 
 
-def play_game(opening, agents, depth, rng):
+def play_game(opening, agents, depth, rng, *, depths=None, randomize=False):
     board = opening.copy()
     while True:
         winner, termination = outcome(board)
@@ -67,7 +67,8 @@ def play_game(opening, agents, depth, rng):
         if evaluator is None:
             move = rng.choice(legal_moves(board))
         else:
-            _, move = negamax(board, evaluator, depth)
+            search_depth = depth if depths is None else depths[board.turn]
+            _, move = negamax(board, evaluator, search_depth, rng=rng if randomize else None)
         board.push(move)
 
 
@@ -143,14 +144,17 @@ def evaluate_hybrid(run, out, depth, opening_pairs, seed):
     print(f"Evaluation time: {perf_counter() - started:.2f}s")
 
 
-def write_evaluation(run, openings, matchups, depth, seed, split_draws=False):
-    with (run / "openings.csv").open("w", newline="", encoding="utf-8") as file:
+def write_openings(path, openings, seed):
+    with path.open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
         writer.writerow(("opening_id", "seed", "moves", "fen"))
         for opening_id, board in enumerate(openings, start=1):
             moves = [("x" if move.captures else "-").join(map(str, move.steps_move)) for move in board.move_stack]
             writer.writerow((opening_id, seed, " ".join(moves), board.fen))
 
+
+def write_evaluation(run, openings, matchups, depth, seed, split_draws=False):
+    write_openings(run / "openings.csv", openings, seed)
     games_path = run / "games.csv"
     with games_path.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=GAME_FIELDS)
@@ -170,14 +174,31 @@ def write_evaluation(run, openings, matchups, depth, seed, split_draws=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Compare checkers agents from paired openings.")
-    parser.add_argument("--run", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--run", type=Path)
+    mode.add_argument("--candidate")
     parser.add_argument("--depth", type=int, default=2)
     parser.add_argument("--opening-pairs", type=int, default=20)
     parser.add_argument("--seed", type=int, default=101)
     parser.add_argument("--hybrid-out", type=Path, help="Compare the trained and hybrid evaluators in a new directory.")
+    parser.add_argument("--opponent", choices=("material", "random"), default="material")
+    parser.add_argument("--opponent-depth", type=int)
+    parser.add_argument("--exclude", type=Path, nargs="+", default=())
+    parser.add_argument("--openings", type=Path, help="Replay a saved set or its requested prefix.")
+    parser.add_argument("--randomize", action="store_true")
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     try:
-        if args.hybrid_out is None:
+        if args.candidate is not None:
+            from match_eval import run_match
+
+            if args.out is None or args.hybrid_out is not None:
+                parser.error("--candidate requires --out")
+            run_match(args.candidate, args.opponent, args.depth, args.opponent_depth,
+                      args.opening_pairs, args.seed, args.out, exclude=args.exclude,
+                      openings_file=args.openings, randomize=args.randomize, workers=args.workers)
+        elif args.hybrid_out is None:
             evaluate_run(args.run, args.depth, args.opening_pairs, args.seed)
         else:
             evaluate_hybrid(args.run, args.hybrid_out, args.depth, args.opening_pairs, args.seed)

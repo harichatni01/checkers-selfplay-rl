@@ -1,8 +1,13 @@
 from collections import defaultdict
+import json
+import subprocess
+import sys
+from time import perf_counter
 
 import game
 from evaluate import game_records, generate_openings, summarize
 from game import outcome
+from match_eval import bootstrap_ci
 from search import material
 
 
@@ -17,6 +22,39 @@ def test_openings_are_distinct_seeded_and_six_turns():
 def test_opening_generation_skips_excluded_positions():
     excluded = {board.fen for board in generate_openings(3, 101)}
     assert {board.fen for board in generate_openings(3, 101, excluded)}.isdisjoint(excluded)
+
+
+def test_upgrade_seed_sets_are_disjoint():
+    used = set()
+    for seed, pairs in ((303, 50), (404, 30), (505, 100)):
+        positions = {board.fen for board in generate_openings(pairs, seed, used)}
+        assert len(positions) == pairs and positions.isdisjoint(used)
+        used.update(positions)
+
+
+def test_bootstrap_resamples_whole_pairs():
+    rows = [dict(opening_id=opening, result="win") for opening in range(20) for _ in range(2)]
+    assert bootstrap_ci(rows) == (100, 100)
+    for row in rows:
+        if row["opening_id"] % 2:
+            row["result"] = "loss"
+    low, high = bootstrap_ci(rows)
+    assert low < 50 < high
+
+
+def test_cli_parallel_games_match_serial(tmp_path):
+    command = [sys.executable, "evaluate.py", "--candidate", "material", "--opponent", "random",
+               "--depth", "1", "--opening-pairs", "2", "--seed", "161", "--randomize"]
+    serial, parallel = tmp_path / "serial", tmp_path / "parallel"
+    started = perf_counter()
+    subprocess.run([*command, "--workers", "1", "--out", str(serial)], check=True, timeout=60)
+    assert perf_counter() - started < 60
+    subprocess.run([*command, "--workers", "2", "--out", str(parallel)], check=True, timeout=60)
+    assert (parallel / "games.csv").read_bytes() == (serial / "games.csv").read_bytes()
+    assert (parallel / "openings.csv").read_bytes() == (serial / "openings.csv").read_bytes()
+    summary = json.loads((parallel / "summary.json").read_text())
+    assert summary["opening_pairs"] == 2 and summary["games"] == 4
+    assert summary["ci_low"] <= summary["score_pct"] <= summary["ci_high"]
 
 
 def test_every_matchup_swaps_colors_and_records_cutoff(monkeypatch):
