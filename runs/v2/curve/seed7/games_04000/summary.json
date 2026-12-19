@@ -1,0 +1,21 @@
+{
+  "games": 60,
+  "wins": 5,
+  "draws": 32,
+  "losses": 23,
+  "score_pct": 35.0,
+  "official_draws": 6,
+  "cutoff_draws": 26,
+  "matchup": "seed7 vs material",
+  "candidate": "runs\\v2\\seed7\\games_04000.pt",
+  "opponent": "material",
+  "depth": 2,
+  "opponent_depth": 2,
+  "opening_pairs": 30,
+  "seed": 404,
+  "randomize": true,
+  "ci_low": 27.500000000000004,
+  "ci_high": 43.333333333333336,
+  "workers": 4,
+  "elapsed_seconds": 413.96674250000797
+}

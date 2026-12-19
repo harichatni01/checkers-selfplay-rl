@@ -43,3 +43,13 @@ Training logs and final checkpoints confirmed 3,000 games for A, B, and C in 5,3
 
 The saved 303 scores against material were A 51.5%, B 25.0%, and C 30.5%. Against random they were 92.5%, 97.5%, and 97.5%, respectively. A led C by 21.0 points and cleared both stop thresholds. The fixed rule selected A, using gamma 0.99 and online-network TD targets. Independently verified all 420 game records, paired colors, scores, and saved opening files.
 The first Task 3 commit skipped nine result directories because Python's Windows temporary-directory ACL blocked Git's staging process. Recreated the directories with inherited workspace permissions and verified every CSV and JSON byte. Updated future match output staging and reran `python -m pytest -q tests/test_evaluate.py` with six passes.
+
+## Task 4 — Main runs and learning curve
+
+A's selected settings already match the training defaults. Started seeds 7, 8, and 9 at 10,000 games with `python train.py --games 10000 --seed <seed> --checkpoint-every 1000 --out runs/v2/seed<seed>` in parallel. The controller records the pace from each 500-game log and uses the prescribed 6,000-game restart if any seed exceeds 1.5 seconds per game.
+
+The curve script needs more than about 60 added lines to keep checkpoint validation, output reuse, and both labeled plot panels in one entry point. The actual curve will evaluate every 2,000 games to stay within the compute budget given the measured depth-2 evaluation times. All 1,000-game checkpoints are still saved.
+The 500-game pace was 0.741, 0.717, and 0.727 seconds per game for seeds 7, 8, and 9 respectively, so all three retain the 10,000-game budget. `python -m pytest -q tests/test_curve.py` passed, including both tiny-run artifacts and the cached rerun. The local figure dependency is matplotlib 3.11.2 with NumPy 2.5.5.
+
+Training finished for all three seeds. Verified the 30 interval files, their settings and seed, and exact agreement between each final checkpoint and its 10,000-game interval file. The saved `main_training_times.csv` records 21,023.95 seconds for seed 7, 21,302.20 for seed 8, and 20,422.77 for seed 9 (2.102, 2.130, and 2.042 seconds/game). Resumed the curve with `python curve.py --runs runs/v2/seed7 runs/v2/seed8 runs/v2/seed9 --pairs 30 --seed 404 --workers 4 --every 2000`, reusing seven completed evaluations.
+The 404 run finished with 15 measured checkpoints across 900 games. Verified all 15 opening CSVs byte for byte, recalculated scores and bootstrap intervals, and checked every color pair. A full rerun reused every matchup and regenerated the CSV and PNG. The final curve scores were 56.67%, 60.00%, and 52.50%. The last-three means were 56.11%, 58.06%, and 55.83%. The conditions for extending training were not met.

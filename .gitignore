@@ -9,3 +9,4 @@ __pycache__/
 /runs/v2/ab/*.stdout.log
 /runs/v2/ab/*.stderr.log
 /runs/v2/**/.match-*/
+/runs/v2/train_control/*.log

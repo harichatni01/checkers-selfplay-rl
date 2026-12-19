@@ -1,0 +1,38 @@
+{
+  "games": 900,
+  "checkpoints": 15,
+  "opening_pairs": 30,
+  "discuss_extension": false,
+  "seed_scores": [
+    {
+      "seed": 7,
+      "final": 56.666666666666664,
+      "mean_last_three": 56.11111111111111,
+      "last_three": [
+        56.666666666666664,
+        55.0,
+        56.666666666666664
+      ]
+    },
+    {
+      "seed": 8,
+      "final": 60.0,
+      "mean_last_three": 58.055555555555564,
+      "last_three": [
+        55.833333333333336,
+        58.333333333333336,
+        60.0
+      ]
+    },
+    {
+      "seed": 9,
+      "final": 52.5,
+      "mean_last_three": 55.833333333333336,
+      "last_three": [
+        47.5,
+        67.5,
+        52.5
+      ]
+    }
+  ]
+}
