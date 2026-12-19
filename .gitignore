@@ -4,3 +4,7 @@ __pycache__/
 /runs/*
 !/runs/main/
 !/runs/improve/
+!/runs/v2/
+/runs/v2/profile.txt
+/runs/v2/ab/*.stdout.log
+/runs/v2/ab/*.stderr.log

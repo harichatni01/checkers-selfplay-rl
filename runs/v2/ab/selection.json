@@ -1,0 +1,16 @@
+{
+  "variant": "A",
+  "games_trained": 3000,
+  "score": 51.5,
+  "ci_low": 45.5,
+  "ci_high": 57.49999999999999,
+  "wins": 18,
+  "draws": 67,
+  "losses": 15,
+  "cutoff_draws": 48,
+  "score_against_random": 92.5,
+  "final_training_loss": 0.0020776272285729647,
+  "gamma": 0.99,
+  "target_sync_updates": 0,
+  "stop": false
+}

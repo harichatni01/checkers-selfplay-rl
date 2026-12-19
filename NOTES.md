@@ -30,6 +30,15 @@ First ten cumulative profile entries, including PyTorch import activity.
 
 The new evaluation path needs more than about 60 added lines because Windows spawning requires module-level worker setup, and opening validation, paired bootstrap, and report writing each serve a separate purpose. A flat `match_eval.py` keeps the existing evaluation entry points and v1 summary format intact.
 
-`python -m pytest -q` passed 25 tests, including Windows spawn agreement and 30 root tie positions. `python evaluate.py --candidate runs/main/final.pt --opponent material --depth 2 --opening-pairs 20 --seed 101 --randomize --workers 4 --out runs/v2/eval_check` replayed the original openings at 28.75% (95% paired interval 17.50%?40.00%) versus the saved deterministic 26.25%. It took 678.21 seconds, 16.96 seconds per game.
+`python -m pytest -q` passed 25 tests, including Windows spawn agreement and 30 root tie positions. `python evaluate.py --candidate runs/main/final.pt --opponent material --depth 2 --opening-pairs 20 --seed 101 --randomize --workers 4 --out runs/v2/eval_check` replayed the original openings at 28.75% (95% paired interval 17.50% to 40.00%) versus the saved deterministic 26.25%. It took 678.21 seconds, 16.96 seconds per game.
 
-Reran the command with `--opening-pairs 2 --openings runs/main/openings.csv` and worker counts 1 and 4 in `runs/v2/pace_1` and `runs/v2/pace_4`. The game CSVs matched exactly. On that four-game sample, serial took 56.54 seconds per game versus 13.38 with four workers (4.23? faster). The full compatibility run used the same 20 opening records as v1.
+Reran the command with `--opening-pairs 2 --openings runs/main/openings.csv` and worker counts 1 and 4 in `runs/v2/pace_1` and `runs/v2/pace_4`. The game CSVs matched exactly. On that four-game sample, serial took 56.54 seconds per game versus 13.38 with four workers, a 4.23-fold speedup. The full compatibility run used the same 20 opening records as v1.
+
+## Task 3 — Training variants
+
+Launched `python train.py --games 3000 --seed 7 --checkpoint-every 1000 --out runs/v2/ab/<variant>` in three separate Windows processes, using no extra flags for A, `--gamma 1.0` for B, and `--gamma 1.0 --target-sync 500` for C.
+
+The matched evaluations use `python evaluate.py --candidate runs/v2/ab/<variant>/final.pt --opponent <opponent> --depth 2 --opening-pairs <pairs> --seed 303 --randomize --workers 4 --out runs/v2/ab/<variant>_vs_<opponent> --exclude runs/main/openings.csv runs/improve/fresh/openings.csv`. The first 50-pair material run supplies `runs/v2/openings_303.csv`. The later runs pass it via `--openings`, and the 20-pair random checks use its first 20 positions.
+Training logs and final checkpoints confirmed 3,000 games for A, B, and C in 5,350.38, 4,654.12, and 4,712.35 seconds, respectively. The PowerShell launcher reported failure when reading the process exit status. Loaded and verified all nine interval checkpoints and the three final checkpoints, then restarted the evaluation stage from those saved files.
+
+The saved 303 scores against material were A 51.5%, B 25.0%, and C 30.5%. Against random they were 92.5%, 97.5%, and 97.5%, respectively. A led C by 21.0 points and cleared both stop thresholds. The fixed rule selected A, using gamma 0.99 and online-network TD targets. Independently verified all 420 game records, paired colors, scores, and saved opening files.

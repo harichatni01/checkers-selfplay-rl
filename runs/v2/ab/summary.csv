@@ -1,0 +1,4 @@
+variant,games_trained,score,ci_low,ci_high,wins,draws,losses,cutoff_draws,score_against_random,final_training_loss
+A,3000,51.5,45.5,57.49999999999999,18,67,15,48,92.5,0.0020776272285729647
+B,3000,25.0,20.0,30.0,3,44,53,37,97.5,0.007380655966699123
+C,3000,30.5,25.0,36.0,8,45,47,34,97.5,0.017518240958452225
