@@ -1,0 +1,21 @@
+{
+  "games": 40,
+  "wins": 20,
+  "draws": 15,
+  "losses": 5,
+  "score_pct": 68.75,
+  "official_draws": 8,
+  "cutoff_draws": 7,
+  "matchup": "seed8 vs material",
+  "candidate": "runs/v2/seed8/final.pt",
+  "opponent": "material",
+  "depth": 3,
+  "opponent_depth": 3,
+  "opening_pairs": 20,
+  "seed": 505,
+  "randomize": true,
+  "ci_low": 58.75,
+  "ci_high": 78.75,
+  "workers": 4,
+  "elapsed_seconds": 1718.556229400012
+}

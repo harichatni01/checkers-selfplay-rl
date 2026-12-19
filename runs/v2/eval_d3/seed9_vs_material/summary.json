@@ -1,0 +1,21 @@
+{
+  "games": 40,
+  "wins": 10,
+  "draws": 20,
+  "losses": 10,
+  "score_pct": 50.0,
+  "official_draws": 9,
+  "cutoff_draws": 11,
+  "matchup": "seed9 vs material",
+  "candidate": "runs/v2/seed9/final.pt",
+  "opponent": "material",
+  "depth": 3,
+  "opponent_depth": 3,
+  "opening_pairs": 20,
+  "seed": 505,
+  "randomize": true,
+  "ci_low": 40.0,
+  "ci_high": 60.0,
+  "workers": 4,
+  "elapsed_seconds": 2362.191820200009
+}

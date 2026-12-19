@@ -103,3 +103,22 @@ Repeat the comparison against stronger opponents and additional independent open
 Ran `python report.py --secondary-only` and `python -m pytest -q tests/test_evaluate.py` (8 passed). Confirmed all four sets of wins, losses, and cutoffs match the saved primary results and the paired score intervals reproduce exactly. The README primary table and saved primary report are unchanged.
 
 Seed 7 won 35 of 63 decisive games and reached the cutoff in 119 of 200 games. The decisive intervals include parity for seeds 7 and 9, are above parity for seed 8, and are below parity for v1. None of the 2,000 paired resamples per matchup lacked decisive games. The fixture checks also covered empty decisive draws and samples that must be skipped.
+
+### Task 2 — Depth-three comparison
+
+Ran `python evaluate.py --candidate runs/v2/seed7/final.pt --opponent material --depth 3 --opponent-depth 3 --opening-pairs 2 --seed 505 --randomize --workers 4 --out runs/v2/depth3_pilot --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv`. The four games took 117.40 seconds (29.35 seconds per game), projecting 19.57 minutes for 20 pairs or 9.78 minutes for 10 pairs. Selected 20 pairs per seed. The three matchups run sequentially with four workers each.
+
+Ran `python -m pytest -q tests/test_evaluate.py -k 'depth3 or bootstrap or decisive'` (5 passed). The report fixture uses the same opening prefix at both depths and builds both files. Without the depth-three folder, `python report.py --secondary-only` still succeeds and writes only the decisive-game report.
+
+```powershell
+python evaluate.py --candidate runs/v2/seed7/final.pt --opponent material --depth 3 --opponent-depth 3 --opening-pairs 20 --seed 505 --randomize --workers 4 --out runs/v2/eval_d3/seed7_vs_material --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv
+python evaluate.py --candidate runs/v2/seed8/final.pt --opponent material --depth 3 --opponent-depth 3 --opening-pairs 20 --seed 505 --randomize --workers 4 --out runs/v2/eval_d3/seed8_vs_material --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv
+python evaluate.py --candidate runs/v2/seed9/final.pt --opponent material --depth 3 --opponent-depth 3 --opening-pairs 20 --seed 505 --randomize --workers 4 --out runs/v2/eval_d3/seed9_vs_material --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv
+python report.py --secondary-only
+```
+
+- Seed 7: 61.25% (52.50% to 70.00%), 40 games in 24.91 minutes.
+- Seed 8: 68.75% (58.75% to 78.75%), 40 games in 28.64 minutes.
+- Seed 9: 50.00% (40.00% to 60.00%), 40 games in 39.37 minutes.
+
+Verified every opening prefix, color pair, count, and confidence interval against the saved game CSVs. The primary results, curve, and all earlier game data are unchanged.

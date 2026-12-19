@@ -39,6 +39,21 @@ This view was added after the first evaluation and reports the win share among g
 
 Among decisive games, seeds 7 and 9 won and lost about equally often, seed 8 won more often, and v1 lost more often. [Decisive-game report](runs/v2/decisive.md)
 
+## Secondary view, depth-three check
+
+Both depths use the first 20 opening pairs from the earlier held-out set. The final checkpoints were selected before any of these openings were played.
+
+| Training seed | Depth per side | Games | Wins | Draws | Losses | Cutoff draws | Score | 95% interval |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 7 | 2 | 40 | 4 | 29 | 7 | 26 | 46.25% | 38.75% to 55.00% |
+| 7 | 3 | 40 | 16 | 17 | 7 | 13 | 61.25% | 52.50% to 70.00% |
+| 8 | 2 | 40 | 8 | 27 | 5 | 25 | 53.75% | 45.00% to 63.75% |
+| 8 | 3 | 40 | 20 | 15 | 5 | 7 | 68.75% | 58.75% to 78.75% |
+| 9 | 2 | 40 | 7 | 26 | 7 | 24 | 50.00% | 40.00% to 60.00% |
+| 9 | 3 | 40 | 10 | 20 | 10 | 11 | 50.00% | 40.00% to 60.00% |
+
+The depth-three intervals show that seeds 7 and 8 beat material, and seed 9 is on par with material. With 40 games per seed, the intervals are wide and give a rough check of the effect of deeper search. [Depth-three report](runs/v2/depth3.md)
+
 ## Training comparison
 
 The short comparison tested whether undiscounted targets and a separate target network helped. Variant A kept the original discount and learned from the online network. B removed the discount, and C also synchronized a separate target network at fixed intervals. A scored highest against material, so the main runs used its settings.

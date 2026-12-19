@@ -8,7 +8,7 @@ import game
 from evaluate import game_records, generate_openings, summarize
 from game import outcome
 from match_eval import bootstrap_ci
-from report import decisive_stats, decisive_table
+from report import build_depth3, decisive_stats, decisive_table
 from search import material
 
 
@@ -60,6 +60,39 @@ def test_decisive_share_is_undefined_when_all_games_draw():
     assert stats["decisive_games"] == 0 and stats["skipped_resamples"] == 2000
     assert stats["win_share"] is stats["ci_low"] is stats["ci_high"] is None
     assert "No decisive games" in decisive_table([dict(stats, label="Fixture")])
+
+
+def test_depth3_report_uses_same_opening_prefix(tmp_path):
+    first, second = "opening_id,fen\n1,first\n", "2,second\n"
+    (tmp_path / "openings_505.csv").write_text(first + second, encoding="utf-8")
+    fields = "opening_id,candidate_color,seed,depth,opponent_depth,result,termination,matchup\n"
+    for seed in (7, 8, 9):
+        label = f"seed{seed}_vs_material"
+        baseline = tmp_path / "eval" / label
+        deeper = tmp_path / "eval_d3" / label
+        for directory in (baseline, deeper):
+            directory.mkdir(parents=True)
+        (baseline / "openings.csv").write_text(first + second, encoding="utf-8")
+        (deeper / "openings.csv").write_text(first, encoding="utf-8")
+        (baseline / "games.csv").write_text(fields + "1,black,505,2,2,win,official,fixture\n"
+            "1,white,505,2,2,loss,official,fixture\n2,black,505,2,2,loss,official,fixture\n"
+            "2,white,505,2,2,loss,official,fixture\n", encoding="utf-8")
+        (deeper / "games.csv").write_text(fields + "1,black,505,3,3,win,official,fixture\n"
+            "1,white,505,3,3,draw,turn_cutoff,fixture\n", encoding="utf-8")
+        summary = dict(candidate=str(tmp_path / f"seed{seed}" / "final.pt"), opponent="material", seed=505,
+                       opening_pairs=1, depth=3, opponent_depth=3, randomize=True, workers=4, games=2,
+                       wins=1, draws=1, losses=0, cutoff_draws=1, score_pct=75, ci_low=75, ci_high=75)
+        (deeper / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    build_depth3(tmp_path)
+    report = json.loads((tmp_path / "depth3.json").read_text(encoding="utf-8"))
+    assert report["opening_pairs"] == 1
+    assert [(r["depth"], r["score_pct"]) for r in report["matches"]] == [(2, 50), (3, 75)] * 3
+    assert "depth-3 material bot" in (tmp_path / "depth3.md").read_text(encoding="utf-8")
+
+
+def test_depth3_report_skips_missing_folder(tmp_path):
+    build_depth3(tmp_path)
+    assert not list(tmp_path.iterdir())
 
 
 def test_cli_parallel_games_match_serial(tmp_path):

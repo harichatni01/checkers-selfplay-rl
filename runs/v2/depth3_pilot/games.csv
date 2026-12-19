@@ -1,0 +1,5 @@
+matchup,opening_id,seed,black,white,result,turns,depth,termination,candidate_color,opponent_depth,game_seed
+seed7 vs material,1,505,seed7,material,draw,122,3,official_draw,black,3,1506
+seed7 vs material,1,505,material,seed7,win,72,3,official_win,white,3,1507
+seed7 vs material,2,505,seed7,material,draw,200,3,turn_cutoff,black,3,2506
+seed7 vs material,2,505,material,seed7,draw,200,3,turn_cutoff,white,3,2507

@@ -8,7 +8,8 @@ from statistics import mean
 
 import numpy as np
 
-from match_eval import paired_samples
+from evaluate import summarize
+from match_eval import bootstrap_ci, paired_samples
 
 
 def read_csv(path):
@@ -20,18 +21,18 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def interpretation(row):
+def interpretation(row, depth=2):
     if row["ci_low"] > 50:
-        return "beats the depth-2 material bot"
+        return f"beats the depth-{depth} material bot"
     if row["ci_high"] < 50:
         return f"scores {row['score_pct']:.2f}%, below the material bot"
-    return "is on par with the depth-2 material bot"
+    return f"is on par with the depth-{depth} material bot"
 
 
-def verified_match(directory, openings, pairs, opponent, candidate):
+def verified_match(directory, openings, pairs, opponent, candidate, depth=2):
     row = read_json(directory / "summary.json")
     if (row["seed"], row["opening_pairs"], row["depth"], row["opponent_depth"], row["opponent"],
-            row["randomize"], row["workers"]) != (505, pairs, 2, 2, opponent, True, 4):
+            row["randomize"], row["workers"]) != (505, pairs, depth, depth, opponent, True, 4):
         raise ValueError(f"Unexpected final matchup settings in {directory}")
     if read_csv(directory / "openings.csv") != openings[:pairs]:
         raise ValueError(f"Final opening paths differ in {directory}")
@@ -46,7 +47,7 @@ def verified_match(directory, openings, pairs, opponent, candidate):
     if (colors != expected or row["games"] != len(games) or row["cutoff_draws"] != cutoffs
             or row["score_pct"] != score
             or (row["wins"], row["draws"], row["losses"]) != (counts["win"], counts["draw"], counts["loss"])
-            or any((game["seed"], game["depth"], game["opponent_depth"]) != ("505", "2", "2") for game in games)):
+            or any((game["seed"], game["depth"], game["opponent_depth"]) != ("505", str(depth), str(depth)) for game in games)):
         raise ValueError(f"Final game records disagree with the summary in {directory}")
     return row
 
@@ -129,6 +130,39 @@ def build_decisive(root):
                     "# Secondary view, chosen after seeing the main results\n\n" + decisive_table(rows))
 
 
+def depth3_table(rows):
+    return table(["Training seed", "Depth per side", "Games", "Wins", "Draws", "Losses", "Cutoff draws", "Score", "95% interval"],
+                 [[r["training_seed"], r["depth"], r["games"], r["wins"], r["draws"], r["losses"], r["cutoff_draws"],
+                   f"{r['score_pct']:.2f}%", f"{r['ci_low']:.2f}% to {r['ci_high']:.2f}%"] for r in rows])
+
+
+def build_depth3(root):
+    folder = root / "eval_d3"
+    if not folder.exists():
+        return
+    openings = read_csv(root / "openings_505.csv")
+    rows = []
+    pairs = read_json(folder / "seed7_vs_material" / "summary.json")["opening_pairs"]
+    for seed in (7, 8, 9):
+        name = f"seed{seed}_vs_material"
+        candidate = root / f"seed{seed}" / "final.pt"
+        deeper = verified_match(folder / name, openings, pairs, "material", candidate, depth=3)
+        baseline = root / "eval" / name
+        if read_csv(baseline / "openings.csv")[:pairs] != openings[:pairs]:
+            raise ValueError(f"Depth-2 opening paths differ in {baseline}")
+        games = [row for row in read_csv(baseline / "games.csv") if 1 <= int(row["opening_id"]) <= pairs]
+        colors = Counter((int(row["opening_id"]), row["candidate_color"]) for row in games)
+        if colors != {(i, color): 1 for i in range(1, pairs + 1) for color in ("black", "white")}:
+            raise ValueError(f"Depth-2 color pairs differ in {baseline}")
+        score, = summarize(games, split_draws=True).values()
+        low, high = bootstrap_ci(games, seed=505)
+        rows.extend([dict(score, depth=2, training_seed=seed, ci_low=low, ci_high=high),
+                     dict(deeper, training_seed=seed)])
+    claims = "\n".join(f"- Seed {r['training_seed']} {interpretation(r, depth=3)}." for r in rows if r["depth"] == 3)
+    write_secondary(root, "depth3", dict(opening_pairs=pairs, matches=rows),
+                    "# Secondary view: depth-3 check\n\n" + depth3_table(rows) + "\n\n" + claims)
+
+
 def build_report(root):
     openings = read_csv(root / "openings_505.csv")
     earlier = [root / "openings_303.csv", root / "openings_404.csv", Path("runs/main/openings.csv"),
@@ -207,3 +241,4 @@ if __name__ == "__main__":
     if not args.secondary_only:
         build_report(args.root)
     build_decisive(args.root)
+    build_depth3(args.root)
