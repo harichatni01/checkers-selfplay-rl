@@ -1,4 +1,4 @@
-﻿# Checkers upgrade notes
+# Checkers upgrade notes
 
 The v1 reference is Git commit `3934e19`. Upgrade output is under `runs/v2/`.
 
@@ -122,3 +122,20 @@ python report.py --secondary-only
 - Seed 9: 50.00% (40.00% to 60.00%), 40 games in 39.37 minutes.
 
 Verified every opening prefix, color pair, count, and confidence interval against the saved game CSVs. The primary results, curve, and all earlier game data are unchanged.
+
+### Task 3 — Cleanup and CI
+
+Searched the code, tests, README, notes, and plans for the seven scratch folders. Only historical commands referenced them. Removed their tracked files with `git rm -r` in `followup-3: clean scratch runs and verify the repository`. All seven are available in its parent `af773b3`.
+
+Moved the follow-up plan to `docs/FOLLOWUP_PLAN.md` and added the plain-language summary and demo screenshot placeholder. The CV bullet matches the prior text exactly. Confirmed the caches and temporary match folders are ignored with no tracked files, and added the untracked `conv` file to the ignore list.
+
+CI status is **not verified**. `gh run list --repo harichatni01/ml --workflow tests.yml --limit 1` returned an authentication requirement (exit 4), and the workflow page could not be opened without access. The existing workflow and version pins remain as saved.
+
+After cleanup, `python -m pytest -q --junitxml .venv/checkers_followup_pytest.xml` passed 33 tests. Regenerated `runs/v2/pytest_summary.json` from the pytest XML and updated the README count from that JSON. `python -m pip check` reported no broken requirements. Verified UTF-8 without a BOM and checked that the primary table, the CV bullet, and both old experiment trees and their protected artifacts are unchanged.
+
+#### Project-owner handoff
+
+- Push the follow-up commits and check the workflow result and README badge.
+- Rename the repository if desired and update the badge and repository links. Add a description and topics.
+- Add `docs/demo.png` and replace the README placeholder. Choose a license if desired.
+- Prepare to explain the encoding, the TD target sign, the search, and the paired-opening method.

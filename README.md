@@ -2,6 +2,8 @@
 
 [![Tests](https://github.com/harichatni01/ml/actions/workflows/tests.yml/badge.svg)](https://github.com/harichatni01/ml/actions/workflows/tests.yml)
 
+The program learns to judge checkers positions by playing against itself, then uses those judgments to choose moves against a rule-based opponent.
+
 A small CPU-only PyTorch value network learns English checkers through TD self-play. After 10,000 games per seed, the median seed scored **51.75%** against the depth-2 material bot on held-out openings (95% paired interval **47.99% to 55.75%**). This measures performance against a material-counting opponent at a shallow search depth.
 
 ![Learning curve for the training seeds and their mean loss](runs/v2/learning_curve.png)
@@ -93,9 +95,11 @@ streamlit run app.py --server.address 127.0.0.1
 
 Open the local URL printed by Streamlit. The demo loads [seed 7](runs/v2/seed7/final.pt) because it was the median scorer on the held-out material matchups. Choose a color, select a legal path, and press **Play move**. The computer opens when you play White. **Show network evaluation** displays the learned value for the side to move.
 
+<!-- add docs/demo.png here -->
+
 ## Reproduce
 
-Use fresh output directories for reruns. The [upgrade plan](docs/UPGRADE_PLAN.md) gives the variant commands, and [NOTES.md](NOTES.md) records exact commands and checks. `python -m pytest -q` passed 29 tests.
+Use fresh output directories for reruns. [NOTES.md](NOTES.md) records exact commands and checks. `python -m pytest -q` passed 33 tests.
 
 ```powershell
 python -m pytest -q
@@ -109,13 +113,17 @@ python report.py
 
 The saved checkpoint paths and other matchup commands are in [NOTES.md](NOTES.md). The figure, [learning-curve CSV](runs/v2/learning_curve.csv), and [report](runs/v2/results.md) use the recorded game results.
 
-## Limitations
+Run `python report.py --secondary-only` to regenerate the follow-up tables from the saved game records.
 
-The experiment used 3 training seeds and a budget of 10,000 games per seed. It measures play at depth two against weighted material and random move selection. Official draws and turn-limit draws both count as half a point. The intervals account for opening variation within each checkpoint. More than half of each upgraded seed's games against material ended at the turn limit, so the score mostly reflects avoiding losses.
+## What this does not show
+
+The strength comparison covers three training seeds and one material-counting opponent at shallow search depths. Depth two is the main test and depth three is the smaller check. Random play serves as a reference baseline. Official draws and turn-limit draws both count as half a point. More than half of each upgraded seed's games against material ended at the turn limit, so the score mostly reflects avoiding losses.
 
 ## V1 record
 
 The original [training run](runs/main), [hybrid follow-up](docs/v1_notes.md), and [saved hybrid game records](runs/improve) remain available. The [original plan](docs/CHECKERS_PROJECT_PLAN.md) explains the starting approach.
+
+The [upgrade plan](docs/UPGRADE_PLAN.md) records the training comparison, and the [follow-up plan](docs/FOLLOWUP_PLAN.md) records the additional checks.
 
 ```powershell
 python game.py --seed 7

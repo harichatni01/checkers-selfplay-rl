@@ -1,4 +1,5 @@
 /.venv/
+/conv
 __pycache__/
 .pytest_cache/
 /runs/*
