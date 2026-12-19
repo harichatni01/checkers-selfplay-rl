@@ -1,0 +1,58 @@
+{
+  "resamples": 2000,
+  "seed": 0,
+  "matches": [
+    {
+      "games": 200,
+      "cutoff_draws": 119,
+      "cutoff_pct": 59.5,
+      "decisive_games": 63,
+      "wins": 35,
+      "losses": 28,
+      "win_share": 55.55555555555556,
+      "ci_low": 43.54838709677419,
+      "ci_high": 67.69491525423727,
+      "skipped_resamples": 0,
+      "label": "Seed 7 vs material"
+    },
+    {
+      "games": 200,
+      "cutoff_draws": 102,
+      "cutoff_pct": 51.0,
+      "decisive_games": 81,
+      "wins": 56,
+      "losses": 25,
+      "win_share": 69.1358024691358,
+      "ci_low": 58.8235294117647,
+      "ci_high": 78.48101265822785,
+      "skipped_resamples": 0,
+      "label": "Seed 8 vs material"
+    },
+    {
+      "games": 200,
+      "cutoff_draws": 127,
+      "cutoff_pct": 63.5,
+      "decisive_games": 56,
+      "wins": 29,
+      "losses": 27,
+      "win_share": 51.785714285714285,
+      "ci_low": 37.28813559322034,
+      "ci_high": 65.62723214285712,
+      "skipped_resamples": 0,
+      "label": "Seed 9 vs material"
+    },
+    {
+      "games": 200,
+      "cutoff_draws": 52,
+      "cutoff_pct": 26.0,
+      "decisive_games": 137,
+      "wins": 18,
+      "losses": 119,
+      "win_share": 13.138686131386862,
+      "ci_low": 8.027742515603512,
+      "ci_high": 18.979840111226963,
+      "skipped_resamples": 0,
+      "label": "v1 vs material"
+    }
+  ]
+}

@@ -95,3 +95,11 @@ Final `python -m pytest -q` passed all 29 tests, including the legacy 156-turn g
 ### Future work
 
 Repeat the comparison against stronger opponents and additional independent opening sets to check how well the result generalizes.
+
+## Follow-up
+
+### Task 1 — Decisive games
+
+Ran `python report.py --secondary-only` and `python -m pytest -q tests/test_evaluate.py` (8 passed). Confirmed all four sets of wins, losses, and cutoffs match the saved primary results and the paired score intervals reproduce exactly. The README primary table and saved primary report are unchanged.
+
+Seed 7 won 35 of 63 decisive games and reached the cutoff in 119 of 200 games. The decisive intervals include parity for seeds 7 and 9, are above parity for seed 8, and are below parity for v1. None of the 2,000 paired resamples per matchup lacked decisive games. The fixture checks also covered empty decisive draws and samples that must be skipped.

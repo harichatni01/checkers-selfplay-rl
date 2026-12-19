@@ -6,6 +6,10 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean
 
+import numpy as np
+
+from match_eval import paired_samples
+
 
 def read_csv(path):
     with path.open(newline="", encoding="utf-8") as file:
@@ -82,6 +86,49 @@ def stability_table(rows):
                   for row in rows])
 
 
+def decisive_stats(games, resamples=2000, seed=0):
+    counts = Counter(game["result"] for game in games)
+    wins, losses = counts["win"], counts["loss"]
+    cutoff = sum(game["termination"] == "turn_cutoff" for game in games)
+    samples = paired_samples(games, lambda result: (result == "win", result == "loss"), resamples, seed)
+    totals = samples.sum(axis=1)
+    valid = totals > 0
+    low, high = (None, None)
+    share = None
+    if wins + losses:
+        share = 100 * wins / (wins + losses)
+    if valid.any():
+        low, high = map(float, np.percentile(100 * samples[valid, 0] / totals[valid], [2.5, 97.5]))
+    return dict(games=len(games), cutoff_draws=cutoff, cutoff_pct=100 * cutoff / len(games),
+                decisive_games=wins + losses, wins=wins, losses=losses, win_share=share,
+                ci_low=low, ci_high=high, skipped_resamples=int((~valid).sum()))
+
+
+def decisive_table(rows):
+    return table(["Matchup", "Games", "Cutoff draws", "Decisive games", "Wins", "Losses", "Decisive win share", "95% interval"],
+                 [[r["label"], r["games"], f"{r['cutoff_draws']} ({r['cutoff_pct']:.1f}%)", r["decisive_games"],
+                   r["wins"], r["losses"], f"{r['win_share']:.2f}%" if r["win_share"] is not None else "No decisive games",
+                   f"{r['ci_low']:.2f}% to {r['ci_high']:.2f}%" if r["ci_low"] is not None else "–"] for r in rows])
+
+
+def write_secondary(root, name, data, markdown):
+    (root / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    (root / f"{name}.md").write_text(markdown + "\n", encoding="utf-8")
+
+
+def build_decisive(root):
+    rows = []
+    for name, label in [(f"seed{s}", f"Seed {s}") for s in (7, 8, 9)] + [("v1", "v1")]:
+        path = root / "eval" / f"{name}_vs_material"
+        stats = decisive_stats(read_csv(path / "games.csv"))
+        summary = read_json(path / "summary.json")
+        if any(stats[key] != summary[key] for key in ("games", "wins", "losses", "cutoff_draws")):
+            raise ValueError(f"Decisive counts disagree with {path}")
+        rows.append(dict(stats, label=f"{label} vs material"))
+    write_secondary(root, "decisive", dict(resamples=2000, seed=0, matches=rows),
+                    "# Secondary view, chosen after seeing the main results\n\n" + decisive_table(rows))
+
+
 def build_report(root):
     openings = read_csv(root / "openings_505.csv")
     earlier = [root / "openings_303.csv", root / "openings_404.csv", Path("runs/main/openings.csv"),
@@ -155,4 +202,8 @@ def build_report(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build the checkers report from saved results.")
     parser.add_argument("--root", type=Path, default=Path("runs/v2"))
-    build_report(parser.parse_args().root)
+    parser.add_argument("--secondary-only", action="store_true", help="Keep the primary report files as saved.")
+    args = parser.parse_args()
+    if not args.secondary_only:
+        build_report(args.root)
+    build_decisive(args.root)

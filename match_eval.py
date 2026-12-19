@@ -22,16 +22,22 @@ MATCH_FIELDS = (*GAME_FIELDS, "candidate_color", "opponent_depth", "game_seed")
 _MATCH = None
 
 
-def bootstrap_ci(rows, resamples=2000, seed=0):
-    scores = {"win": 1.0, "draw": 0.5, "loss": 0.0}
+def paired_samples(rows, value, resamples, seed):
     pairs = defaultdict(list)
     for row in rows:
-        pairs[row["opening_id"]].append(scores[row["result"]])
+        pairs[row["opening_id"]].append(value(row["result"]))
     if not pairs or any(len(pair) != 2 for pair in pairs.values()) or resamples < 1:
         raise ValueError("Bootstrap needs two games per opening and a positive resample count")
-    units = np.array([np.mean(pair) for pair in pairs.values()])
-    samples = np.random.default_rng(seed).choice(units, size=(resamples, len(units)))
-    return tuple(map(float, np.percentile(100 * samples.mean(axis=1), [2.5, 97.5])))
+    units = np.array(list(pairs.values())).sum(axis=1)
+    indices = np.random.default_rng(seed).choice(len(units), size=(resamples, len(units)))
+    return units[indices].sum(axis=1)
+
+
+def bootstrap_ci(rows, resamples=2000, seed=0):
+    rows = list(rows)
+    scores = {"win": 1.0, "draw": 0.5, "loss": 0.0}
+    samples = paired_samples(rows, scores.__getitem__, resamples, seed)
+    return tuple(map(float, np.percentile(100 * (samples * 0.5 / (len(rows) // 2)), [2.5, 97.5])))
 
 
 def _init_worker(candidate, opponent, depth, opponent_depth, seed, randomize):

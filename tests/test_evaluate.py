@@ -8,6 +8,7 @@ import game
 from evaluate import game_records, generate_openings, summarize
 from game import outcome
 from match_eval import bootstrap_ci
+from report import decisive_stats, decisive_table
 from search import material
 
 
@@ -40,6 +41,25 @@ def test_bootstrap_resamples_whole_pairs():
             row["result"] = "loss"
     low, high = bootstrap_ci(rows)
     assert low < 50 < high
+
+
+def test_decisive_share_resamples_complete_opening_pairs():
+    results = ("win", "loss", "draw", "draw", "draw", "draw", "draw", "draw")
+    rows = [dict(opening_id=i // 2, result=result, termination="turn_cutoff" if i >= 4 else "official")
+            for i, result in enumerate(results)]
+    stats = decisive_stats(rows)
+    assert (stats["games"], stats["cutoff_draws"], stats["decisive_games"]) == (8, 4, 2)
+    assert (stats["wins"], stats["losses"], stats["win_share"]) == (1, 1, 50)
+    assert (stats["ci_low"], stats["ci_high"]) == (50, 50)
+    assert 0 < stats["skipped_resamples"] < 2000
+
+
+def test_decisive_share_is_undefined_when_all_games_draw():
+    rows = [dict(opening_id=i // 2, result="draw", termination="turn_cutoff") for i in range(8)]
+    stats = decisive_stats(rows)
+    assert stats["decisive_games"] == 0 and stats["skipped_resamples"] == 2000
+    assert stats["win_share"] is stats["ci_low"] is stats["ci_high"] is None
+    assert "No decisive games" in decisive_table([dict(stats, label="Fixture")])
 
 
 def test_cli_parallel_games_match_serial(tmp_path):

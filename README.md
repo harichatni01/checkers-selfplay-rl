@@ -26,6 +26,19 @@ The seed-level intervals support different conclusions.
 - Seed 8 beats the depth-2 material bot.
 - Seed 9 is on par with the depth-2 material bot.
 
+## Secondary view, chosen after seeing the main results
+
+This view was added after the first evaluation and reports the win share among games with a winner. Cutoff draws are real games the agent failed to finish, and each still contributes to the primary score.
+
+| Matchup | Games | Cutoff draws | Decisive games | Wins | Losses | Decisive win share | 95% interval |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Seed 7 vs material | 200 | 119 (59.5%) | 63 | 35 | 28 | 55.56% | 43.55% to 67.69% |
+| Seed 8 vs material | 200 | 102 (51.0%) | 81 | 56 | 25 | 69.14% | 58.82% to 78.48% |
+| Seed 9 vs material | 200 | 127 (63.5%) | 56 | 29 | 27 | 51.79% | 37.29% to 65.63% |
+| v1 vs material | 200 | 52 (26.0%) | 137 | 18 | 119 | 13.14% | 8.03% to 18.98% |
+
+Among decisive games, seeds 7 and 9 won and lost about equally often, seed 8 won more often, and v1 lost more often. [Decisive-game report](runs/v2/decisive.md)
+
 ## Training comparison
 
 The short comparison tested whether undiscounted targets and a separate target network helped. Variant A kept the original discount and learned from the online network. B removed the discount, and C also synchronized a separate target network at fixed intervals. A scored highest against material, so the main runs used its settings.
@@ -83,7 +96,7 @@ The saved checkpoint paths and other matchup commands are in [NOTES.md](NOTES.md
 
 ## Limitations
 
-The experiment used 3 training seeds and a budget of 10,000 games per seed. It measures play at depth two against weighted material and random move selection. Official draws and turn-limit draws both count as half a point. The intervals account for opening variation within each checkpoint.
+The experiment used 3 training seeds and a budget of 10,000 games per seed. It measures play at depth two against weighted material and random move selection. Official draws and turn-limit draws both count as half a point. The intervals account for opening variation within each checkpoint. More than half of each upgraded seed's games against material ended at the turn limit, so the score mostly reflects avoiding losses.
 
 ## V1 record
 
