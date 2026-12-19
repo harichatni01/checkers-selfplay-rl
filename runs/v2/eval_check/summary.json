@@ -1,0 +1,21 @@
+{
+  "games": 40,
+  "wins": 3,
+  "draws": 17,
+  "losses": 20,
+  "score_pct": 28.75,
+  "official_draws": 2,
+  "cutoff_draws": 15,
+  "matchup": "main vs material",
+  "candidate": "runs/main/final.pt",
+  "opponent": "material",
+  "depth": 2,
+  "opponent_depth": 2,
+  "opening_pairs": 20,
+  "seed": 101,
+  "randomize": true,
+  "ci_low": 17.5,
+  "ci_high": 40.0,
+  "workers": 4,
+  "elapsed_seconds": 678.2068806000025
+}

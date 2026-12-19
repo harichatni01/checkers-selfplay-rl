@@ -8,3 +8,4 @@ __pycache__/
 /runs/v2/profile.txt
 /runs/v2/ab/*.stdout.log
 /runs/v2/ab/*.stderr.log
+/runs/v2/**/.match-*/

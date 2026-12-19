@@ -5,8 +5,8 @@ from collections import defaultdict
 from functools import cache
 from multiprocessing import get_context
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import perf_counter
+from uuid import uuid4
 
 import numpy as np
 import torch
@@ -109,8 +109,9 @@ def run_match(candidate, opponent, depth, opponent_depth, opening_pairs, seed, o
                    randomize=randomize, ci_low=low, ci_high=high, workers=workers,
                    elapsed_seconds=perf_counter() - started)
     out.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix=".match-", dir=out.parent) as directory:
-        staging = Path(directory)
+    staging = out.parent / f".match-{uuid4().hex}"
+    staging.mkdir()
+    try:
         write_openings(staging / "openings.csv", openings, seed)
         with (staging / "games.csv").open("w", newline="", encoding="utf-8") as file:
             writer = csv.DictWriter(file, fieldnames=MATCH_FIELDS)
@@ -118,6 +119,11 @@ def run_match(candidate, opponent, depth, opponent_depth, opening_pairs, seed, o
             writer.writerows(rows)
         (staging / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         staging.rename(out)
+    finally:
+        if staging.is_dir():
+            for name in ("openings.csv", "games.csv", "summary.json"):
+                (staging / name).unlink(missing_ok=True)
+            staging.rmdir()
     print(json.dumps(summary), flush=True)
     return summary
 

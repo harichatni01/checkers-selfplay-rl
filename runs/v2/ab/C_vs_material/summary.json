@@ -1,0 +1,21 @@
+{
+  "games": 100,
+  "wins": 8,
+  "draws": 45,
+  "losses": 47,
+  "score_pct": 30.5,
+  "official_draws": 11,
+  "cutoff_draws": 34,
+  "matchup": "C vs material",
+  "candidate": "runs/v2/ab/C/final.pt",
+  "opponent": "material",
+  "depth": 2,
+  "opponent_depth": 2,
+  "opening_pairs": 50,
+  "seed": 303,
+  "randomize": true,
+  "ci_low": 25.0,
+  "ci_high": 36.0,
+  "workers": 4,
+  "elapsed_seconds": 585.0937717999914
+}

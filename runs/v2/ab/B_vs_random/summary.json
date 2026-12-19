@@ -1,0 +1,21 @@
+{
+  "games": 40,
+  "wins": 39,
+  "draws": 0,
+  "losses": 1,
+  "score_pct": 97.5,
+  "official_draws": 0,
+  "cutoff_draws": 0,
+  "matchup": "B vs random",
+  "candidate": "runs/v2/ab/B/final.pt",
+  "opponent": "random",
+  "depth": 2,
+  "opponent_depth": 2,
+  "opening_pairs": 20,
+  "seed": 303,
+  "randomize": true,
+  "ci_low": 92.5,
+  "ci_high": 100.0,
+  "workers": 4,
+  "elapsed_seconds": 33.97340460000851
+}
