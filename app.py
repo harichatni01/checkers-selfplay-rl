@@ -1,4 +1,5 @@
 import argparse
+import json
 from pathlib import Path
 
 import streamlit as st
@@ -52,15 +53,20 @@ def move_label(move):
     return ("x" if move.captures else "–").join(map(str, move.steps_move))
 
 
-def restart():
-    st.session_state.board = new_board()
+def restart(human=BLACK, evaluator=None, depth=2):
+    board = new_board()
+    if human == WHITE and evaluator is not None:
+        _, move = negamax(board, evaluator, depth)
+        board.push(move)
+    st.session_state.board = board
+    st.session_state.human = human
     st.session_state.move = None
 
 
 def play(selected_moves, evaluator, depth):
     board = st.session_state.board
     selected = st.session_state.move
-    if outcome(board)[0] is not None or board.turn != BLACK or selected not in selected_moves:
+    if outcome(board)[0] is not None or board.turn != st.session_state.human or selected not in selected_moves:
         return
     next_board = board.copy().push(selected_moves[selected])
     if outcome(next_board)[0] is None:
@@ -77,17 +83,17 @@ def checkpoint_model(path):
 
 def show_app(checkpoint):
     st.set_page_config(page_title="English Checkers", layout="wide")
-    if "board" not in st.session_state:
-        restart()
-    board = st.session_state.board
-    winner, reason = outcome(board)
-
     st.title("English Checkers")
     display, controls = st.columns([3, 2], gap="large")
-    with display:
-        st.html(board_html(board))
     with controls:
-        st.caption("You play Black. The computer plays White. K marks a king.")
+        human = st.radio("Play as", [BLACK, WHITE], format_func=COLORS.__getitem__, horizontal=True, key="side")
+        evaluator = checkpoint_model(checkpoint).evaluate if checkpoint.is_file() else None
+        depth = st.selectbox("Search depth", [1, 2, 3], index=1) if evaluator is not None else 2
+        if st.session_state.get("human") != human:
+            restart(human, evaluator, depth)
+        board = st.session_state.board
+        winner, reason = outcome(board)
+        st.caption("K marks a king.")
         if winner is None:
             st.subheader(f"{COLORS[board.turn]} to move")
         elif winner == 0:
@@ -97,22 +103,32 @@ def show_app(checkpoint):
         if board.move_stack:
             st.caption(f"Turn {len(board.move_stack)} · Last move {move_label(board.move_stack[-1])}")
 
-        if checkpoint.is_file():
-            model = checkpoint_model(checkpoint)
-            depth = st.selectbox("Search depth", [1, 2, 3], index=1)
-            choices = {move_label(move): move for move in legal_moves(board)} if winner is None else {}
+        if evaluator is not None:
+            if st.checkbox("Show network evaluation", key="show_value"):
+                st.metric(f"Network value for {COLORS[board.turn]} to move", f"{evaluator(board):+.3f}")
+                st.caption("learned value, not a probability")
+            choices = {move_label(move): move for move in legal_moves(board)} if winner is None and board.turn == human else {}
             st.selectbox("Legal move", list(choices), key="move", index=None, disabled=not choices)
             st.button("Play move", key="play", type="primary", disabled=st.session_state.move not in choices,
-                      on_click=play, args=(choices, model.evaluate, depth))
+                      on_click=play, args=(choices, evaluator, depth))
         else:
             st.info("Train a checkpoint in a new run directory, then launch the demo with that checkpoint.")
             st.code("python train.py --games 500 --seed 7 --out runs/demo\n"
                     "streamlit run app.py --server.address 127.0.0.1 -- --checkpoint runs/demo/final.pt",
                     language="bash")
-        st.button("Restart", key="restart", on_click=restart)
+        st.button("Restart", key="restart", on_click=restart, args=(human, evaluator, depth))
+    with display:
+        st.html(board_html(board))
+
+
+def default_checkpoint():
+    report = Path("runs/v2/results.json")
+    if report.is_file():
+        return Path(json.loads(report.read_text(encoding="utf-8"))["median_checkpoint"])
+    return Path("runs/main/final.pt")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Play English checkers against a saved model.")
-    parser.add_argument("--checkpoint", type=Path, default=Path("runs/main/final.pt"))
+    parser.add_argument("--checkpoint", type=Path, default=default_checkpoint())
     show_app(parser.parse_args().checkpoint)

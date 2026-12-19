@@ -3,3 +3,5 @@ pydraughts==0.6.7
 torch==2.16.0+cpu
 pytest==9.2.0
 streamlit==1.68.0
+numpy==2.5.5
+matplotlib==3.11.2

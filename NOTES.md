@@ -73,3 +73,25 @@ python report.py
 ```
 
 Seed 7 and seed 9 were on par with material. Seed 8 beat material on this set. The seed mean was 53.33% with a 50.50% to 57.75% range. The median seed was 7. The report and README tables derive from the saved records.
+
+## Task 6 — Demo, documentation and CI
+
+The demo loads the median seed from `runs/v2/results.json`. On the real seed-7 checkpoint, Streamlit AppTest verified a legal opening computer move when playing White, the side-to-move value display, and a human move followed by one computer reply. A local launch with `streamlit run app.py --server.address 127.0.0.1 --server.port 8509` returned HTTP 200 for both the health endpoint and app page.
+
+Moved the three plans to `docs/` with `git mv` and archived the v1 hybrid notes. `python -m pip install -r requirements.txt --disable-pip-version-check` accepted the pinned versions on the project virtual environment. The only new direct pins are NumPy 2.5.5 and matplotlib 3.11.2.
+
+The GitHub Actions workflow is committed locally and triggers on push. Its first run is pending the first GitHub push. The unrelated untracked `conv` file was left in the working directory.
+
+Final `python -m pytest -q` passed all 29 tests, including the legacy 156-turn game. `python -m pip check` reported no broken requirements. Verified all local README links, and `git diff --exit-code 3934e19 -- runs/main runs/improve` confirmed both v1 directories were unchanged.
+
+### Project owner handoff
+
+- Rename the GitHub repository and add its description and topics.
+- Choose a license if desired.
+- Save a screenshot or GIF as `docs/demo.png` and link it from the README.
+- Deploy the app only if desired.
+- Practice explaining the encoding, TD target sign, search, and paired-opening protocol.
+
+### Future work
+
+Repeat the comparison against stronger opponents and additional independent opening sets to check how well the result generalizes.
