@@ -20,11 +20,11 @@ def successors(board):
         yield move, board.copy().push(move)
 
 
-def outcome(board):
+def outcome(board, turn_limit=None):
     winner = board.winner()
     if winner is not None:
         return winner, "official_win" if winner else "official_draw"
-    if len(board.move_stack) >= TURN_LIMIT:
+    if len(board.move_stack) >= (TURN_LIMIT if turn_limit is None else turn_limit):
         return 0, "turn_cutoff"
     return None, None
 

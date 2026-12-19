@@ -1,0 +1,27 @@
+﻿# Checkers upgrade notes
+
+The v1 reference is Git commit `3934e19`. Upgrade output is under `runs/v2/`.
+
+## Task 1 — Training targets
+
+Ran the pre-edit ten-game smoke and `python train.py --games 10 --seed 7 --out runs/v2/smoke2`. Both made 805 updates and ended at loss 0.0010481978533789515, with identical weights. Ran `python train.py --games 10 --seed 7 --gamma 1.0 --target-sync 500 --checkpoint-every 5 --out runs/v2/target_smoke` and verified both interval checkpoints and their saved settings.
+
+Ran `python -m cProfile -s cumtime train.py --games 20 --seed 7 --out runs/v2/profile`. The profiled training loop took 46.02 seconds, or 26.1 games per minute. FEN piece parsing accounted for 0.22 seconds. The largest copy cost spans history-preserving engine operations, and even eliminating all pickle serialization alone could save under 9% of the profiled training time. Kept the engine and encoding as-is. The training file needed 67 added lines to keep log writing, checkpoint metadata, and the original CLI in one place.
+
+First ten cumulative profile entries, including PyTorch import activity.
+
+```text
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      225    0.013    0.000  150.307    0.668 single_dim_strategy.py:627(_resolve_foreach_elementwise_overload)
+      912    0.006    0.000   52.227    0.057 autogen.py:337(_find_foreach_variants)
+      262    0.037    0.000   41.050    0.157 __init__.py:1(<module>)
+     1564    0.064    0.000   30.284    0.019 train.py:40(choose_successor)
+     5544    0.026    0.000   20.660    0.004 game.py:18(successors)
+  180/162    0.046    0.000   14.983    0.092 library.py:273(define)
+     5432    3.949    0.001   11.987    0.002 variant.py:296(copy)
+     1564    0.006    0.000   11.542    0.007 game.py:14(legal_moves)
+     1564    0.012    0.000   11.528    0.007 variant.py:363(legal_moves)
+     1564    0.045    0.000   10.964    0.007 variant.py:352(_legal_moves_board)
+```
+
+`python -m pytest -q` passed 21 tests.
