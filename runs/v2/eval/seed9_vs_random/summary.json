@@ -1,0 +1,21 @@
+{
+  "games": 100,
+  "wins": 95,
+  "draws": 4,
+  "losses": 1,
+  "score_pct": 97.0,
+  "official_draws": 4,
+  "cutoff_draws": 0,
+  "matchup": "seed9 vs random",
+  "candidate": "runs/v2/seed9/final.pt",
+  "opponent": "random",
+  "depth": 2,
+  "opponent_depth": 2,
+  "opening_pairs": 50,
+  "seed": 505,
+  "randomize": true,
+  "ci_low": 94.0,
+  "ci_high": 99.5,
+  "workers": 4,
+  "elapsed_seconds": 150.85349040001165
+}

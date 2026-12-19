@@ -1,0 +1,21 @@
+{
+  "games": 100,
+  "wins": 100,
+  "draws": 0,
+  "losses": 0,
+  "score_pct": 100.0,
+  "official_draws": 0,
+  "cutoff_draws": 0,
+  "matchup": "material vs random",
+  "candidate": "material",
+  "opponent": "random",
+  "depth": 2,
+  "opponent_depth": 2,
+  "opening_pairs": 50,
+  "seed": 505,
+  "randomize": true,
+  "ci_low": 100.0,
+  "ci_high": 100.0,
+  "workers": 4,
+  "elapsed_seconds": 128.11177220000536
+}

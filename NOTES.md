@@ -53,3 +53,23 @@ The 500-game pace was 0.741, 0.717, and 0.727 seconds per game for seeds 7, 8, a
 
 Training finished for all three seeds. Verified the 30 interval files, their settings and seed, and exact agreement between each final checkpoint and its 10,000-game interval file. The saved `main_training_times.csv` records 21,023.95 seconds for seed 7, 21,302.20 for seed 8, and 20,422.77 for seed 9 (2.102, 2.130, and 2.042 seconds/game). Resumed the curve with `python curve.py --runs runs/v2/seed7 runs/v2/seed8 runs/v2/seed9 --pairs 30 --seed 404 --workers 4 --every 2000`, reusing seven completed evaluations.
 The 404 run finished with 15 measured checkpoints across 900 games. Verified all 15 opening CSVs byte for byte, recalculated scores and bootstrap intervals, and checked every color pair. A full rerun reused every matchup and regenerated the CSV and PNG. The final curve scores were 56.67%, 60.00%, and 52.50%. The last-three means were 56.11%, 58.06%, and 55.83%. The conditions for extending training were not met.
+
+## Task 5 — Held-out evaluation and report
+
+The report reader needs more than about 60 added lines to verify the eight matchup artifacts, report each bootstrap interval without pooling seeds, and render the variant and stability tables. Prepared it while the Task 4 runs were in progress. The optional depth-three comparison is skipped because the measured depth-two runtime already exceeds its 30-minute allowance.
+
+Generated the 505 opening file once and reused all 100 pairs for material matchups and its first 50 for random matchups. Verified no overlap with the 303, 404, or v1 openings. Reran the paired bootstrap directly on every CSV and verified all 1,200 games and eight summaries.
+
+```powershell
+python evaluate.py --candidate runs/v2/seed7/final.pt --opponent material --depth 2 --opponent-depth 2 --opening-pairs 100 --seed 505 --randomize --workers 4 --out runs/v2/eval/seed7_vs_material --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv
+python evaluate.py --candidate runs/v2/seed8/final.pt --opponent material --depth 2 --opponent-depth 2 --opening-pairs 100 --seed 505 --randomize --workers 4 --out runs/v2/eval/seed8_vs_material --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv
+python evaluate.py --candidate runs/v2/seed9/final.pt --opponent material --depth 2 --opponent-depth 2 --opening-pairs 100 --seed 505 --randomize --workers 4 --out runs/v2/eval/seed9_vs_material --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv
+python evaluate.py --candidate runs/main/final.pt --opponent material --depth 2 --opponent-depth 2 --opening-pairs 100 --seed 505 --randomize --workers 4 --out runs/v2/eval/v1_vs_material --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv
+python evaluate.py --candidate runs/v2/seed7/final.pt --opponent random --depth 2 --opponent-depth 2 --opening-pairs 50 --seed 505 --randomize --workers 4 --out runs/v2/eval/seed7_vs_random --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv
+python evaluate.py --candidate runs/v2/seed8/final.pt --opponent random --depth 2 --opponent-depth 2 --opening-pairs 50 --seed 505 --randomize --workers 4 --out runs/v2/eval/seed8_vs_random --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv
+python evaluate.py --candidate runs/v2/seed9/final.pt --opponent random --depth 2 --opponent-depth 2 --opening-pairs 50 --seed 505 --randomize --workers 4 --out runs/v2/eval/seed9_vs_random --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv
+python evaluate.py --candidate material --opponent random --depth 2 --opponent-depth 2 --opening-pairs 50 --seed 505 --randomize --workers 4 --out runs/v2/eval/material_vs_random --exclude runs/v2/openings_303.csv runs/v2/openings_404.csv runs/main/openings.csv runs/improve/fresh/openings.csv --openings runs/v2/openings_505.csv
+python report.py
+```
+
+Seed 7 and seed 9 were on par with material. Seed 8 beat material on this set. The seed mean was 53.33% with a 50.50% to 57.75% range. The median seed was 7. The report and README tables derive from the saved records.
