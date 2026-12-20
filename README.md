@@ -95,7 +95,7 @@ streamlit run app.py --server.address 127.0.0.1
 
 Open the local URL printed by Streamlit. The demo loads [seed 7](runs/v2/seed7/final.pt) because it was the median scorer on the held-out material matchups. Choose a color, select a legal path, and press **Play move**. The computer opens when you play White. **Show network evaluation** displays the learned value for the side to move.
 
-<!-- add docs/demo.png here -->
+![Checkers demo showing the board and move controls](docs/demo.png)
 
 ## Reproduce
 
