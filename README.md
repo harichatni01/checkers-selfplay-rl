@@ -1,6 +1,6 @@
 # Self-play English checkers
 
-[![Tests](https://github.com/harichatni01/ml/actions/workflows/tests.yml/badge.svg)](https://github.com/harichatni01/ml/actions/workflows/tests.yml)
+[![Tests](https://github.com/harichatni01/checkers-selfplay-rl/actions/workflows/tests.yml/badge.svg)](https://github.com/harichatni01/checkers-selfplay-rl/actions/workflows/tests.yml)
 
 The program learns to judge checkers positions by playing against itself, then uses those judgments to choose moves against a rule-based opponent.
 
